@@ -1,0 +1,1946 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MOMO-Kit</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128' fill='none'%3E%3Crect width='128' height='128' rx='28' fill='%2318181B'/%3E%3Crect x='20' y='20' width='38' height='38' rx='10' fill='%23F4F4F5'/%3E%3Crect x='70' y='20' width='38' height='38' rx='10' fill='%232563EB'/%3E%3Crect x='20' y='70' width='38' height='38' rx='10' fill='%233F3F46'/%3E%3Crect x='70' y='70' width='38' height='38' rx='10' fill='%23F4F4F5'/%3E%3Cpath d='M81 39L89 47L98 32' stroke='%23FFFFFF' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --surface-subtle: #fafafa;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --text: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 18px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-ver { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .nav { padding: 12px 10px; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background 0.12s, color 0.12s;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--text); color: #ffffff; font-weight: 600; }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.8; fill: none; }
+    .sidebar-foot {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .status-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .dot.ok { background: #16a34a; }
+    .dot.warn { background: #d97706; }
+    .dot.err { background: #dc2626; }
+
+    /* Main Workspace */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .topbar-title { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .content { padding: 20px 24px 48px; max-width: 1120px; width: 100%; }
+
+    /* Controls */
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    button.btn:hover { background: var(--surface-subtle); border-color: #a1a1aa; }
+    button.btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+    button.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.btn.danger { color: var(--err); border-color: #fecaca; }
+    button.btn.danger:hover { background: #fef2f2; }
+    button.btn.sm { padding: 5px 10px; font-size: 12px; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.err { background: var(--err-bg); color: var(--err); }
+    .badge.neutral { background: var(--bg); color: var(--text-secondary); }
+    .badge.purple { background: #ede9fe; color: #6d28d9; }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .grid .field, .grid-3 .field { margin-bottom: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea { min-height: 62px; resize: vertical; }
+    .input-row { display: flex; align-items: center; gap: 8px; }
+    .input-row input { flex: 1; min-width: 0; }
+    .hint { font-size: 12px; color: var(--text-muted); }
+    .check-row { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text); cursor: pointer; font-weight: 500; user-select: none; }
+    .checks-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+    /* Terminal Log */
+    .log-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .seg-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 9px;
+      background: #e4e4e7;
+      margin-bottom: 16px;
+    }
+    .seg-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .log-box {
+      background: #09090b;
+      color: #e4e4e7;
+      border-radius: 8px;
+      padding: 14px 16px;
+      height: calc(100vh - 280px);
+      min-height: 360px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* Stat Strip */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+    .stat-val { font-size: 15px; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .stat-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Upgrade List */
+    .upg-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .upg-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: var(--surface);
+    }
+    .upg-row:hover { border-color: var(--border-strong); background: var(--surface-subtle); }
+    .upg-row.is-done { opacity: 0.6; }
+    .upg-cover { width: 92px; height: 62px; object-fit: cover; border-radius: 6px; background: var(--bg); flex-shrink: 0; }
+    .upg-info { flex: 1; min-width: 0; }
+    .upg-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .upg-meta { font-size: 12px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; word-break: break-all; }
+    .pager { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; flex-wrap: wrap; gap: 10px; }
+
+    /* QR Panel */
+    .qr-panel {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px dashed var(--border-strong);
+      display: none;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .qr-panel.show { display: flex; }
+    .qr-img { width: 184px; height: 184px; border-radius: 8px; background: #fff; padding: 8px; border: 1px solid var(--border); }
+
+    /* Modals */
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 840px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 48px -12px rgba(24, 24, 27, 0.24), 0 0 0 1px rgba(24, 24, 27, 0.04);
+      animation: modalIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal.narrow { max-width: 560px; }
+    .modal.compact { max-width: 480px; }
+    .modal-head {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .modal-head h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, color 0.12s;
+      flex-shrink: 0;
+    }
+    .modal-close:hover { background: var(--bg); color: var(--text); }
+    .modal-close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+    .modal-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    button.btn.danger-solid { background: #dc2626; border-color: #dc2626; color: #ffffff; font-weight: 600; }
+    button.btn.danger-solid:hover { background: #b91c1c; border-color: #b91c1c; }
+    .confirm-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.6; }
+    .confirm-codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .code-chip {
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .confirm-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid #dbeafe;
+      font-size: 12.5px;
+      color: #1e40af;
+      line-height: 1.55;
+    }
+    .confirm-path {
+      margin-top: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      word-break: break-all;
+      background: rgba(255, 255, 255, 0.75);
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid #bfdbfe;
+    }
+    .path-bar {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
+    .dir-list { border: 1px solid var(--border); border-radius: 8px; max-height: 320px; overflow-y: auto; margin-top: 12px; }
+    .dir-item { padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: space-between; transition: background 0.1s; }
+    .dir-item:last-child { border-bottom: none; }
+    .dir-item:hover { background: var(--bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--text-muted); font-weight: 600; background: var(--surface-subtle); position: sticky; top: 0; white-space: nowrap; }
+    .dialog-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; transition: background 0.1s;
+    }
+    .dialog-item:hover { background: var(--surface-subtle); }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 1200;
+      background: #18181b; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0; transform: translateY(8px); transition: all 0.18s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    @media (max-width: 860px) {
+      .shell { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+      .nav { flex-direction: row; overflow-x: auto; padding: 8px 10px; }
+      .nav-item { width: auto; white-space: nowrap; }
+      .sidebar-foot { display: none; }
+      .grid, .grid-3, .stats-grid { grid-template-columns: 1fr; }
+      .content { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 128 128" fill="none">
+          <rect width="128" height="128" rx="28" fill="#18181B"/>
+          <rect x="20" y="20" width="38" height="38" rx="10" fill="#F4F4F5"/>
+          <rect x="70" y="20" width="38" height="38" rx="10" fill="#2563EB"/>
+          <rect x="20" y="70" width="38" height="38" rx="10" fill="#3F3F46"/>
+          <rect x="70" y="70" width="38" height="38" rx="10" fill="#F4F4F5"/>
+          <path d="M81 39L89 47L98 32" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div>
+          <div class="brand-name">MOMO-Kit</div>
+          <div class="brand-ver">媒体库自动化工具箱</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-page="logs" onclick="switchPage('logs')">
+          <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          实时日志
+        </button>
+        <button class="nav-item" data-page="sorter" onclick="switchPage('sorter')">
+          <svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          自动整理
+        </button>
+        <button class="nav-item" data-page="upgrade" onclick="switchPage('upgrade')">
+          <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          LTX 洗版
+        </button>
+        <button class="nav-item" data-page="csv" onclick="switchPage('csv')">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+          CSV 监控
+        </button>
+        <button class="nav-item" data-page="settings" onclick="switchPage('settings')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          系统设置
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="status-line">
+          <span><span id="dotSorter" class="dot warn"></span>自动整理</span>
+          <span id="sideSorterSt">初始化</span>
+        </div>
+        <div class="status-line">
+          <span><span id="dotTg" class="dot warn"></span>TG 监听</span>
+          <span id="sideTgSt">检测中</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle" class="topbar-title">实时日志</h1>
+          <span id="modeBadge" class="badge neutral">加载中</span>
+        </div>
+        <div class="actions">
+          <button id="btnTopScan" class="btn" style="display:none;" onclick="scanSorterNow()">立即扫描整理</button>
+          <button id="btnTopSave" class="btn primary" style="display:none;" onclick="saveConfig()">保存配置</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Page 1: Logs & Overview -->
+        <section id="page-logs" class="page active">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">自动整理状态</div>
+              <div id="statSorter" class="stat-val">加载中</div>
+              <div id="statSorterTime" class="stat-sub">上次扫描：-</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Telegram CSV 监控</div>
+              <div id="statTg" class="stat-val">加载中</div>
+              <div id="statTgSub" class="stat-sub">账号状态检测中</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">运行模式</div>
+              <div id="statMode" class="stat-val">-</div>
+              <div class="stat-sub">可在「自动整理」中切换预览 / 正式模式</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="log-filters">
+                <button class="pill active" data-filter="all" onclick="setLogFilter('all')">全部</button>
+                <button class="pill" data-filter="[整理]" onclick="setLogFilter('[整理]')">自动整理</button>
+                <button class="pill" data-filter="[洗版]" onclick="setLogFilter('[洗版]')">LTX 洗版</button>
+                <button class="pill" data-filter="[查LTX]" onclick="setLogFilter('[查LTX]')">订阅查漏</button>
+                <button class="pill" data-filter="[CSV]" onclick="setLogFilter('[CSV]')">CSV 监控</button>
+                <button class="pill" data-filter="[系统]" onclick="setLogFilter('[系统]')">系统</button>
+              </div>
+              <div class="actions">
+                <button class="btn sm" onclick="loadLogs()">刷新</button>
+                <button class="btn sm" onclick="clearLogs()">清空日志</button>
+              </div>
+            </div>
+            <div id="logBox" class="log-box">正在加载日志...</div>
+          </div>
+        </section>
+
+        <!-- Page 2: Auto Sorter -->
+        <section id="page-sorter" class="page">
+          <div class="card">
+            <div class="card-head">
+              <h2>基础设置</h2>
+              <div class="checks-wrap">
+                <label class="check-row"><input type="checkbox" id="enabled" /> 启用后台定时扫描</label>
+                <label class="check-row"><input type="checkbox" id="dry_run" /> 预览模式（仅记日志，不移动文件）</label>
+              </div>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label>轮询间隔（秒）</label>
+                <input type="number" id="scan_interval" min="10" />
+              </div>
+              <div class="field">
+                <label>LTX 静默等待时间（秒）</label>
+                <input type="number" id="settle_seconds" min="0" />
+                <span class="hint">刮削完毕目录强制至少静默 60 秒且校验完整 NFO，防止图片未写完抢跑</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>阶段一：LTX 加后缀并移入刮削监控</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="openHistoryModal('ltx')">处理记录</button>
+                <label class="check-row"><input type="checkbox" id="ltx_enabled" /> 启用</label>
+              </div>
+            </div>
+            <div class="field">
+              <label>LTX 来源目录</label>
+              <div class="input-row">
+                <input type="text" id="ltx_input_dir" />
+                <button class="btn" onclick="openBrowser('ltx_input_dir')">浏览</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>刮削器监控目录</label>
+              <div class="input-row">
+                <input type="text" id="scrape_watch_dir" />
+                <button class="btn" onclick="openBrowser('scrape_watch_dir')">浏览</button>
+              </div>
+            </div>
+            <div class="grid" style="margin-bottom:10px;">
+              <div class="field">
+                <label>最小视频体积（MB）</label>
+                <input type="number" id="min_video_mb" min="1" />
+              </div>
+              <div class="field">
+                <label>处理的视频扩展名（逗号分隔）</label>
+                <input type="text" id="video_exts" />
+              </div>
+            </div>
+            <label class="check-row"><input type="checkbox" id="clean_ltx_junk" /> 移走主视频后自动清理同目录残留广告图片、链接及小于最小体积的小视频</label>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>阶段二：读取 NFO 自动分拣到 4 个 Emby 库</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="openHistoryModal('sort')">移动记录</button>
+                <label class="check-row"><input type="checkbox" id="sort_enabled" /> 启用</label>
+              </div>
+            </div>
+            <div class="field">
+              <label>刮削输出目录（待分拣）</label>
+              <div class="input-row">
+                <input type="text" id="scrape_done_dir" />
+                <button class="btn" onclick="openBrowser('scrape_done_dir')">浏览</button>
+              </div>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label>1. 分类 A 目标目录（优先级最高）</label>
+                <div class="input-row">
+                  <input type="text" id="target_uncensored" />
+                  <button class="btn" onclick="openBrowser('target_uncensored')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>2. 分类 B 目标目录</label>
+                <div class="input-row">
+                  <input type="text" id="target_maid" />
+                  <button class="btn" onclick="openBrowser('target_maid')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>3. 分类 C 目标目录</label>
+                <div class="input-row">
+                  <input type="text" id="target_ob" />
+                  <button class="btn" onclick="openBrowser('target_ob')">浏览</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>4. 默认库目标目录（兜底）</label>
+                <div class="input-row">
+                  <input type="text" id="target_normal" />
+                  <button class="btn" onclick="openBrowser('target_normal')">浏览</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>分类关键词规则（逗号分隔）</h2>
+            </div>
+            <div class="field">
+              <label>排除词（命中则跳过分类 A，继续按分类 B / C / 默认库分拣）</label>
+              <textarea id="crack_exclude_keywords"></textarea>
+            </div>
+            <div class="field">
+              <label>分类 A 关键词（匹配 NFO 标签与厂商）</label>
+              <textarea id="uncensored_keywords"></textarea>
+            </div>
+            <div class="field">
+              <label>分类 B 关键词（匹配标题、简介、标签）</label>
+              <textarea id="maid_keywords"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>分类 C 关键词（匹配标题、简介、标签）</label>
+              <textarea id="ob_keywords"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 3: LTX Upgrade -->
+        <section id="page-upgrade" class="page">
+          <div class="seg-tabs">
+            <button id="segUpgEmby" class="seg-btn active" onclick="switchUpgSubTab('emby')">Emby 媒体库洗版</button>
+            <button id="segUpgSub" class="seg-btn" onclick="switchUpgSubTab('sub')">订阅目录洗版</button>
+          </div>
+
+          <div id="upgPaneEmby">
+          <div class="card">
+            <div class="card-head">
+              <h2>洗版路径配置</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="openHistoryModal('upgrade')">洗版记录</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>旧版影片移动目标目录（先推送 CD2 成功，再将 Emby 旧文件夹安全移到此目录）</label>
+              <div class="input-row">
+                <input type="text" id="upgrade_recycle_dir" placeholder="请点击右侧「浏览」选择一个 115 回收目录" />
+                <button class="btn" onclick="openBrowser('upgrade_recycle_dir')">浏览</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>CD2 离线保存路径（可选，留空直接使用 MOMO 默认 LTX 离线目录）</label>
+              <input type="text" id="upgrade_cd2_path" placeholder="留空即使用 MOMO 默认目录" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 style="display:inline-block; margin-right:8px;">待洗版影片列表</h2>
+                <span id="upgSummary" class="hint"></span>
+              </div>
+              <div class="actions">
+                <label class="check-row" style="font-size:12px;"><input type="checkbox" id="upgShowDone" onchange="loadUpgradeList(1)" /> 显示已提交</label>
+                <label class="check-row" style="font-size:12px;"><input type="checkbox" id="upgShowIgnored" onchange="loadUpgradeList(1)" /> 显示已忽略</label>
+                <button class="btn sm" id="btnSyncEmby" onclick="syncEmbyNow()">同步 Emby</button>
+                <button class="btn sm" onclick="loadUpgradeList(upgPage)">刷新列表</button>
+              </div>
+            </div>
+
+            <div class="upg-toolbar">
+              <div class="input-row" style="flex:1; min-width:240px; max-width:440px;">
+                <input type="text" id="upgSearch" placeholder="按番号或标题搜索（回车）" onkeydown="if(event.key==='Enter') loadUpgradeList(1)" />
+                <button class="btn sm" onclick="loadUpgradeList(1)">搜索</button>
+                <label class="check-row" style="font-size:12.5px; white-space:nowrap; margin-left:4px;"><input type="checkbox" id="upgSelectAll" onchange="toggleSelectAllUpg(this.checked)" /> 全选本页</label>
+              </div>
+              <div class="actions">
+                <button class="btn sm" onclick="clearUpgDone()">重置已洗标记</button>
+                <button class="btn primary sm" id="btnBatchUpgrade" onclick="executeSelectedUpgrade()" disabled>批量洗版 (0)</button>
+              </div>
+            </div>
+
+            <div id="upgList">
+              <div class="hint" style="padding:24px; text-align:center;">正在准备加载...</div>
+            </div>
+
+            <div class="pager">
+              <div id="upgPageInfo" class="hint"></div>
+              <div class="actions">
+                <button class="btn sm" id="btnUpgPrev" onclick="loadUpgradeList(upgPage - 1)" disabled>上一页</button>
+                <button class="btn sm" id="btnUpgNext" onclick="loadUpgradeList(upgPage + 1)" disabled>下一页</button>
+              </div>
+            </div>
+          </div>
+          </div><!-- /upgPaneEmby -->
+
+          <div id="upgPaneSub" style="display:none;">
+          <div class="card">
+            <div class="card-head">
+              <h2>扫描目录配置</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="openHistoryModal('subcheck')">查漏记录</button>
+                <button class="btn primary sm" id="btnSubScan" onclick="scanSubcheck()">开始扫描匹配</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>待检查目录（自动提取目录内所有非 LTX 视频的番号，与 MOMO LTX 库精准比对）</label>
+              <div class="input-row">
+                <input type="text" id="subcheck_dir" placeholder="/data/CloudDrive/115/云下载/订阅目录" />
+                <button class="btn" onclick="openBrowser('subcheck_dir')">浏览</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>LTX 推送目标目录（可留空，留空自动使用 MOMO 默认手动推送目录）</label>
+              <input type="text" id="subcheck_cd2_path" placeholder="留空即使用 MOMO 默认目录" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 style="display:inline-block; margin-right:8px;">已出 LTX 版本的影片</h2>
+                <span id="subSummary" class="hint">点击上方「开始扫描匹配」检查目录内影片</span>
+              </div>
+              <div class="actions">
+                <label class="check-row" style="font-size:12.5px;"><input type="checkbox" id="subSelectAll" onchange="toggleSelectAllSub(this.checked)" /> 全选</label>
+                <button class="btn primary sm" id="btnBatchSub" onclick="executeSelectedSub()" disabled>批量处理 (0)</button>
+              </div>
+            </div>
+            <div id="subMatchedList">
+              <div class="hint" style="padding:24px; text-align:center;">尚未扫描，请先确认上方目录后点击「开始扫描匹配」</div>
+            </div>
+            <div id="subUnmatchedBox" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+              <div class="hint" style="margin-bottom:8px;" id="subUnmatchedTitle">暂未出 LTX 版本的番号：</div>
+              <div id="subUnmatchedCodes" class="confirm-codes" style="margin-top:0;"></div>
+            </div>
+          </div>
+          </div><!-- /upgPaneSub -->
+        </section>
+
+        <!-- Page 4: TG CSV Watcher -->
+        <section id="page-csv" class="page">
+          <div class="card">
+            <div class="card-head">
+              <h2>Telegram 账号（扫码登录，免验证码）</h2>
+              <div class="actions">
+                <input type="file" id="manualCsvInput" accept=".csv" style="display:none" onchange="handleManualCsv(this)" />
+                <button class="btn sm" id="btnManualCsv" onclick="document.getElementById('manualCsvInput').click()">手动导入 CSV</button>
+                <button class="btn sm" onclick="scanCsvRecent()">补扫最近 30 个文件</button>
+                <button class="btn sm" onclick="openHistoryModal('csv')">导入记录</button>
+                <button class="btn primary sm" id="btnQr" onclick="startQr()">生成登录二维码</button>
+                <button class="btn danger sm" id="btnLogout" onclick="logoutTg()" style="display:none;">退出登录</button>
+              </div>
+            </div>
+            <div id="tgUserText" style="font-weight:600;">检测登录状态中...</div>
+            <div id="tgSubText" class="hint" style="margin-top:2px;">使用您已加入群组的个人账号静默监听 CSV，无需拉机器人进群。</div>
+
+            <div id="qrPanel" class="qr-panel">
+              <img id="qrImg" class="qr-img" src="" alt="Telegram QR" />
+              <div style="flex:1; min-width:220px;">
+                <div style="font-weight:700; margin-bottom:6px;">请使用手机端 Telegram 扫描二维码</div>
+                <div class="hint" style="line-height:1.7;">
+                  1. 打开手机 Telegram App<br/>
+                  2. 进入 设置 → 设备 → 关联桌面设备<br/>
+                  3. 扫码并确认即可（二维码每 28 秒自动刷新）
+                </div>
+              </div>
+            </div>
+
+            <div id="twoFaPanel" class="qr-panel">
+              <div style="flex:1;">
+                <div style="font-weight:700; margin-bottom:6px;">请输入 Telegram 两步验证密码（2FA）</div>
+                <div class="input-row" style="max-width:420px;">
+                  <input type="password" id="twoFaInput" placeholder="输入云密码" />
+                  <button class="btn primary" onclick="submit2fa()">确认登录</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>群组监听与 CSV 过滤规则</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="openDialogs()">从我的群组中选择</button>
+                <label class="check-row"><input type="checkbox" id="csv_enabled" /> 启用实时监听</label>
+              </div>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label>监控群组 ID（逗号分隔）</label>
+                <input type="text" id="watch_chats" placeholder="-100xxxxxxxxxx" />
+              </div>
+              <div class="field">
+                <label>CSV 文件名正则匹配（忽略大小写）</label>
+                <input type="text" id="file_name_pattern" placeholder="(ltx|x1080x).*\.csv$" />
+              </div>
+              <div class="field">
+                <label>指定发送人用户名（不含 @，逗号分隔）</label>
+                <input type="text" id="sender_usernames" />
+              </div>
+              <div class="field">
+                <label>指定发送人数字 ID（逗号分隔）</label>
+                <input type="text" id="sender_ids" />
+              </div>
+              <div class="field full">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <label>导入成功后在群内自动回复原消息（仅实时监听触发，补扫不刷屏）</label>
+                  <label class="check-row" style="font-size:12.5px;"><input type="checkbox" id="auto_reply_enabled" /> 启用群内自动回复</label>
+                </div>
+                <input type="text" id="auto_reply_text" placeholder="收到，已导入" />
+              </div>
+              <div class="field full">
+                <label>MOMO 导入选项</label>
+                <div class="checks-wrap">
+                  <label class="check-row"><input type="checkbox" id="update_existing" /> 覆盖更新库中已有记录</label>
+                  <label class="check-row"><input type="checkbox" id="auto_push" /> 导入后自动触发 MOMO 推送</label>
+                  <label class="check-row"><input type="checkbox" id="sync_emby" /> 导入后同步 Emby 状态</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Page 5: System Settings -->
+        <section id="page-settings" class="page">
+          <div class="card">
+            <div class="card-head">
+              <h2>MOMO 服务连接（洗版与 CSV 导入共用）</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="testMomo()">测试 MOMO 连接</button>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field">
+                <label>MOMO 地址</label>
+                <input type="text" id="momo_url" placeholder="http://你的NAS_IP:8022" />
+              </div>
+              <div class="field">
+                <label>管理员账号</label>
+                <input type="text" id="momo_username" placeholder="admin" />
+              </div>
+              <div class="field">
+                <label>管理员密码</label>
+                <input type="password" id="momo_password" placeholder="输入 MOMO 登录密码" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>导入结果推送通知（联动 MOMO 机器人）</h2>
+              <div class="actions">
+                <button class="btn sm" onclick="testNotify()">发送测试通知</button>
+                <label class="check-row"><input type="checkbox" id="notify_enabled" /> 启用推送通知</label>
+              </div>
+            </div>
+            <div class="grid">
+              <div class="field">
+                <label>MOMO 通知机器人 Bot Token</label>
+                <input type="password" id="notify_bot_token" placeholder="直接填 MOMO 正在用的机器人 Token" />
+                <span class="hint">仅调用单向 sendMessage 接口，与 MOMO 本体无冲突</span>
+              </div>
+              <div class="field">
+                <label>接收通知的 Chat ID（可留空）</label>
+                <input type="text" id="notify_chat_id" placeholder="留空自动发给当前扫码登录的 TG 账号" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="margin-bottom:0;">
+              <h2>Telegram API 与代理设置（敏感信息默认隐藏）</h2>
+              <div class="actions">
+                <label class="check-row"><input type="checkbox" id="proxy_enabled" /> 启用代理</label>
+                <button class="btn sm" id="btnToggleSensitive" onclick="toggleSensitive()">显示设置</button>
+              </div>
+            </div>
+            <div id="sensitiveBody" class="grid" style="display:none; margin-top:14px;">
+              <div class="field">
+                <label>Telegram API ID</label>
+                <input type="number" id="api_id" />
+              </div>
+              <div class="field">
+                <label>Telegram API Hash</label>
+                <input type="text" id="api_hash" />
+              </div>
+              <div class="field">
+                <label>代理主机（如 Clash / OpenClash）</label>
+                <input type="text" id="proxy_host" placeholder="127.0.0.1" />
+              </div>
+              <div class="field">
+                <label>代理类型与端口</label>
+                <div class="input-row">
+                  <select id="proxy_type" style="width:110px; flex:none;">
+                    <option value="socks5">SOCKS5</option>
+                    <option value="http">HTTP</option>
+                  </select>
+                  <input type="number" id="proxy_port" placeholder="7891" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Directory Browser Modal -->
+  <div id="browserModal" class="modal-mask" onclick="if(event.target===this) closeModal('browserModal')">
+    <div class="modal narrow">
+      <div class="modal-head">
+        <h3>选择目录</h3>
+        <button class="modal-close" aria-label="关闭" onclick="closeModal('browserModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="currentPath" class="path-bar"></div>
+        <div id="dirList" class="dir-list"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="closeModal('browserModal')">取消</button>
+        <button class="btn primary" onclick="selectCurrentDir()">选择当前目录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal (Unified) -->
+  <div id="historyModal" class="modal-mask" onclick="if(event.target===this) closeModal('historyModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="historyModalTitle">处理记录</h3>
+        <div class="actions">
+          <button class="btn sm" id="btnClearCsvState" onclick="clearCsvState()" style="display:none;">重置去重缓存</button>
+          <button class="btn sm" onclick="loadHistoryModal()">刷新</button>
+          <button class="btn danger sm" onclick="clearCurrentHistory()">清空记录</button>
+          <button class="modal-close" aria-label="关闭" onclick="closeModal('historyModal')">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body" id="historyModalBody">加载中...</div>
+    </div>
+  </div>
+
+  <!-- TG Dialogs Picker Modal -->
+  <div id="dialogsModal" class="modal-mask" onclick="if(event.target===this) closeModal('dialogsModal')">
+    <div class="modal narrow">
+      <div class="modal-head">
+        <h3>选择要监控的 Telegram 群组</h3>
+        <button class="modal-close" aria-label="关闭" onclick="closeModal('dialogsModal')">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="dialogsBody">加载中...</div>
+    </div>
+  </div>
+
+  <!-- Unified Confirm Modal -->
+  <div id="confirmModal" class="modal-mask" onclick="if(event.target===this) resolveConfirm(false)">
+    <div class="modal compact">
+      <div class="modal-head">
+        <h3 id="confirmTitle">确认操作</h3>
+        <button class="modal-close" aria-label="关闭" onclick="resolveConfirm(false)">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="confirmBody"></div>
+      <div class="modal-foot">
+        <button class="btn" onclick="resolveConfirm(false)">取消</button>
+        <button id="confirmOkBtn" class="btn primary" onclick="resolveConfirm(true)">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PAGE_TITLES = {
+      logs: "实时日志",
+      sorter: "自动整理",
+      upgrade: "LTX 洗版",
+      subcheck: "订阅查漏",
+      csv: "CSV 监控",
+      settings: "系统设置",
+    };
+
+    let currentPage = "logs";
+    let logFilter = "all";
+    let cachedLogs = [];
+    let targetInputId = null;
+    let currentBrowsePath = "/data";
+    let currentHistoryKind = "ltx";
+
+    let upgPage = 1;
+    let upgTotal = 0;
+    const upgPageSize = 20;
+    let upgItems = [];
+    let upgSelectedIds = new Set();
+    let upgLoadedOnce = false;
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+    let _confirmResolver = null;
+    function showConfirm({ title = "确认操作", desc = "", codes = [], noteTitle = "", notePath = "", confirmText = "确定", danger = false }) {
+      document.getElementById("confirmTitle").textContent = title;
+      let html = desc ? `<div class="confirm-desc">${esc(desc)}</div>` : "";
+      if (codes && codes.length) {
+        html += `<div class="confirm-codes">${codes.map(c => `<span class="code-chip">${esc(c)}</span>`).join("")}</div>`;
+      }
+      if (noteTitle || notePath) {
+        html += `<div class="confirm-note">${noteTitle ? `<div>${esc(noteTitle)}</div>` : ""}${notePath ? `<div class="confirm-path">${esc(notePath)}</div>` : ""}</div>`;
+      }
+      document.getElementById("confirmBody").innerHTML = html;
+      const okBtn = document.getElementById("confirmOkBtn");
+      okBtn.textContent = confirmText;
+      okBtn.className = danger ? "btn danger-solid" : "btn primary";
+      document.getElementById("confirmModal").classList.add("show");
+      return new Promise(resolve => { _confirmResolver = resolve; });
+    }
+
+    function resolveConfirm(val) {
+      document.getElementById("confirmModal").classList.remove("show");
+      if (_confirmResolver) {
+        const fn = _confirmResolver;
+        _confirmResolver = null;
+        fn(!!val);
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      if (document.getElementById("confirmModal").classList.contains("show")) {
+        resolveConfirm(false);
+      } else {
+        ["browserModal", "historyModal", "dialogsModal"].forEach(closeModal);
+      }
+    });
+
+    function switchPage(page) {
+      currentPage = page;
+      document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+      document.getElementById("page-" + page).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.page === page));
+      document.getElementById("pageTitle").textContent = PAGE_TITLES[page] || "MOMO-Kit";
+      document.getElementById("btnTopScan").style.display = page === "sorter" ? "" : "none";
+      document.getElementById("btnTopSave").style.display = page === "logs" ? "none" : "";
+      if (page === "upgrade" && !upgLoadedOnce) {
+        upgLoadedOnce = true;
+        loadUpgradeList(1);
+      }
+    }
+
+    function switchUpgSubTab(mode) {
+      const isSub = mode === "sub";
+      document.getElementById("upgPaneEmby").style.display = isSub ? "none" : "";
+      document.getElementById("upgPaneSub").style.display = isSub ? "" : "none";
+      document.getElementById("segUpgEmby").classList.toggle("active", !isSub);
+      document.getElementById("segUpgSub").classList.toggle("active", isSub);
+    }
+
+    function toggleSensitive() {
+      const body = document.getElementById("sensitiveBody");
+      const btn = document.getElementById("btnToggleSensitive");
+      const hidden = body.style.display === "none";
+      body.style.display = hidden ? "" : "none";
+      btn.textContent = hidden ? "隐藏设置" : "显示设置";
+    }
+
+    function updateStatusUI(cfg, st, tg) {
+      if (cfg) {
+        const mb = document.getElementById("modeBadge");
+        mb.className = cfg.dry_run ? "badge warn" : "badge ok";
+        mb.textContent = cfg.dry_run ? "预览模式" : "正式模式";
+        document.getElementById("statMode").textContent = cfg.dry_run ? "预览模式（不移动）" : "正式模式（自动执行）";
+      }
+      if (st) {
+        const sText = st.status || "空闲";
+        document.getElementById("statSorter").textContent = sText;
+        document.getElementById("statSorterTime").textContent = "上次扫描：" + (st.time || "-");
+        document.getElementById("sideSorterSt").textContent = sText;
+        document.getElementById("dotSorter").className = "dot " + (sText.includes("异常") ? "err" : (sText === "已暂停" ? "warn" : "ok"));
+      }
+      if (tg) {
+        const tgVal = document.getElementById("statTg");
+        const tgSub = document.getElementById("statTgSub");
+        const sideTg = document.getElementById("sideTgSt");
+        const dotTg = document.getElementById("dotTg");
+        const userText = document.getElementById("tgUserText");
+        const subText = document.getElementById("tgSubText");
+        const qrPanel = document.getElementById("qrPanel");
+        const twoFaPanel = document.getElementById("twoFaPanel");
+        const btnQr = document.getElementById("btnQr");
+        const btnLogout = document.getElementById("btnLogout");
+
+        if (tg.state === "authorized" && tg.user) {
+          tgVal.textContent = "已在线监听";
+          tgSub.textContent = `${tg.user.name}${tg.user.username ? " (@" + tg.user.username + ")" : ""}`;
+          sideTg.textContent = "在线";
+          dotTg.className = "dot ok";
+          userText.textContent = `已登录：${tg.user.name}${tg.user.username ? " (@" + tg.user.username + ")" : ""} · ID: ${tg.user.id}`;
+          subText.textContent = "群组实时监听运行中，捕获符合规则的 CSV 将自动导入 MOMO。";
+          qrPanel.classList.remove("show");
+          twoFaPanel.classList.remove("show");
+          btnQr.style.display = "none";
+          btnLogout.style.display = "";
+        } else if (tg.state === "waiting_scan") {
+          tgVal.textContent = "等待扫码";
+          tgSub.textContent = "请使用手机端 Telegram 确认";
+          sideTg.textContent = "待扫码";
+          dotTg.className = "dot warn";
+          userText.textContent = "请扫描下方二维码完成登录";
+          subText.textContent = "扫码后自动上线，无需手机号与验证码。";
+          document.getElementById("qrImg").src = tg.qr_data_url || "";
+          qrPanel.classList.add("show");
+          twoFaPanel.classList.remove("show");
+          btnQr.style.display = "";
+          btnLogout.style.display = "none";
+        } else if (tg.state === "need_2fa") {
+          tgVal.textContent = "等待两步验证";
+          tgSub.textContent = "请在「CSV 监控」输入云密码";
+          sideTg.textContent = "需2FA";
+          dotTg.className = "dot warn";
+          userText.textContent = "扫码已确认，请输入两步验证密码";
+          subText.textContent = tg.error || "您的账号启用了云密码保护。";
+          qrPanel.classList.remove("show");
+          twoFaPanel.classList.add("show");
+          btnQr.style.display = "";
+          btnLogout.style.display = "none";
+        } else {
+          tgVal.textContent = tg.state === "error" ? "连接异常" : "未登录";
+          tgSub.textContent = tg.error || "前往「CSV 监控」扫码登录";
+          sideTg.textContent = tg.state === "error" ? "异常" : "未登录";
+          dotTg.className = "dot " + (tg.state === "error" ? "err" : "warn");
+          userText.textContent = "尚未登录 Telegram 账号";
+          subText.textContent = tg.error || "点击「生成登录二维码」，用手机 Telegram 扫一扫即可 3 秒登录。";
+          qrPanel.classList.remove("show");
+          twoFaPanel.classList.remove("show");
+          btnQr.style.display = "";
+          btnLogout.style.display = "none";
+        }
+      }
+    }
+
+    const CHECK_IDS = [
+      "enabled", "dry_run", "ltx_enabled", "sort_enabled", "clean_ltx_junk",
+      "csv_enabled", "update_existing", "auto_push", "sync_emby",
+      "auto_reply_enabled", "notify_enabled", "proxy_enabled"
+    ];
+    const NUM_IDS = ["scan_interval", "settle_seconds", "min_video_mb", "api_id", "proxy_port"];
+    const TEXT_IDS = [
+      "ltx_input_dir", "scrape_watch_dir", "scrape_done_dir",
+      "target_uncensored", "target_maid", "target_ob", "target_normal",
+      "upgrade_recycle_dir", "upgrade_cd2_path",
+      "subcheck_dir", "subcheck_cd2_path",
+      "momo_url", "momo_username", "momo_password",
+      "file_name_pattern", "auto_reply_text",
+      "notify_bot_token", "notify_chat_id",
+      "api_hash", "proxy_type", "proxy_host"
+    ];
+    const LIST_IDS = [
+      "video_exts", "crack_exclude_keywords", "uncensored_keywords",
+      "maid_keywords", "ob_keywords", "watch_chats", "sender_usernames", "sender_ids"
+    ];
+
+    async function loadConfig() {
+      const res = await fetch("/api/config");
+      const data = await res.json();
+      const c = data.config || {};
+      CHECK_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.checked = !!c[id]; });
+      NUM_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = c[id] ?? ""; });
+      TEXT_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = c[id] ?? ""; });
+      LIST_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.value = (c[id] || []).join(", "); });
+      updateStatusUI(c, data.status, data.tg);
+    }
+
+    async function saveConfig(silent = false) {
+      const payload = {};
+      CHECK_IDS.forEach(id => { const el = document.getElementById(id); if (el) payload[id] = el.checked; });
+      NUM_IDS.forEach(id => { const el = document.getElementById(id); if (el) payload[id] = Number(el.value || 0); });
+      TEXT_IDS.forEach(id => { const el = document.getElementById(id); if (el) payload[id] = el.value; });
+      LIST_IDS.forEach(id => { const el = document.getElementById(id); if (el) payload[id] = el.value; });
+      const res = await fetch("/api/config", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        if (!silent) toast("配置已保存");
+        updateStatusUI(data.config, null, null);
+        if (!silent) loadLogs();
+      } else {
+        toast("保存失败：" + (data.error || "未知错误"));
+      }
+    }
+
+    async function scanSorterNow() {
+      await fetch("/api/sorter/scan", { method: "POST" });
+      toast("已触发立即扫描整理");
+      setTimeout(loadLogs, 600);
+    }
+
+    // ---- Logs ----
+    function setLogFilter(f) {
+      logFilter = f;
+      document.querySelectorAll(".pill").forEach(el => el.classList.toggle("active", el.dataset.filter === f));
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const box = document.getElementById("logBox");
+      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+      const lines = logFilter === "all" ? cachedLogs : cachedLogs.filter(l => l.includes(logFilter));
+      box.textContent = lines.join("\n") || "暂无日志";
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadLogs() {
+      try {
+        const res = await fetch("/api/logs");
+        const data = await res.json();
+        cachedLogs = data.logs || [];
+        renderLogs();
+        updateStatusUI(null, data.status, data.tg);
+      } catch (e) {}
+    }
+
+    async function clearLogs() {
+      await fetch("/api/logs/clear", { method: "POST" });
+      cachedLogs = [];
+      renderLogs();
+      toast("日志已清空");
+    }
+
+    // ---- Directory Browser ----
+    async function openBrowser(inputId) {
+      targetInputId = inputId;
+      const initPath = document.getElementById(inputId).value || "/data";
+      document.getElementById("browserModal").classList.add("show");
+      await browsePath(initPath);
+    }
+
+    async function browsePath(p) {
+      const res = await fetch("/api/browse?path=" + encodeURIComponent(p));
+      const data = await res.json();
+      currentBrowsePath = data.current || "/data";
+      document.getElementById("currentPath").textContent = "当前路径：" + currentBrowsePath;
+      const list = document.getElementById("dirList");
+      list.innerHTML = "";
+      if (data.parent && data.parent !== currentBrowsePath) {
+        const up = document.createElement("div");
+        up.className = "dir-item";
+        up.innerHTML = "<span>.. （返回上一级）</span>";
+        up.onclick = () => browsePath(data.parent);
+        list.appendChild(up);
+      }
+      (data.dirs || []).forEach(name => {
+        const item = document.createElement("div");
+        item.className = "dir-item";
+        item.innerHTML = `<span>${esc(name)}</span><span class="hint">进入</span>`;
+        item.onclick = () => browsePath((currentBrowsePath === "/" ? "" : currentBrowsePath) + "/" + name);
+        list.appendChild(item);
+      });
+      if (!data.dirs || !data.dirs.length) {
+        const empty = document.createElement("div");
+        empty.className = "dir-item hint";
+        empty.textContent = "此目录下没有子文件夹";
+        list.appendChild(empty);
+      }
+    }
+
+    function selectCurrentDir() {
+      if (targetInputId) document.getElementById(targetInputId).value = currentBrowsePath;
+      closeModal("browserModal");
+    }
+
+    // ---- Unified History Modal ----
+    const HISTORY_TITLES = {
+      ltx: "LTX 预处理记录",
+      sort: "Emby 媒体库移动记录",
+      upgrade: "LTX 破解洗版记录",
+      subcheck: "订阅目录洗版记录",
+      csv: "CSV 导入历史记录",
+    };
+
+    function openHistoryModal(kind) {
+      currentHistoryKind = kind;
+      document.getElementById("historyModalTitle").textContent = HISTORY_TITLES[kind] || "记录";
+      document.getElementById("btnClearCsvState").style.display = kind === "csv" ? "" : "none";
+      document.getElementById("historyModal").classList.add("show");
+      loadHistoryModal();
+    }
+
+    async function loadHistoryModal() {
+      const body = document.getElementById("historyModalBody");
+      const res = await fetch("/api/history");
+      const data = await res.json();
+      const rows = data[currentHistoryKind] || [];
+      if (!rows.length) {
+        body.innerHTML = '<div class="hint" style="padding:20px; text-align:center;">暂无记录</div>';
+        return;
+      }
+      if (currentHistoryKind === "ltx") {
+        body.innerHTML = `<table><thead><tr><th>时间</th><th>原文件名</th><th>处理后文件名</th><th>状态</th></tr></thead><tbody>
+          ${rows.map(r => `<tr>
+            <td style="white-space:nowrap">${esc(r.time)}</td>
+            <td style="word-break:break-all">${esc(r.old_name)}</td>
+            <td style="word-break:break-all; font-weight:600">${esc(r.new_name)}</td>
+            <td><span class="badge ${r.dry_run ? "warn" : "ok"}">${r.dry_run ? "预览" : "已移动"}</span></td>
+          </tr>`).join("")}
+        </tbody></table>`;
+      } else if (currentHistoryKind === "sort") {
+        body.innerHTML = `<table><thead><tr><th>时间</th><th>分类</th><th>命中原因</th><th>路径变化</th><th>状态</th></tr></thead><tbody>
+          ${rows.map(r => `<tr>
+            <td style="white-space:nowrap">${esc(r.time)}</td>
+            <td style="white-space:nowrap; font-weight:600">${esc(r.category)}</td>
+            <td style="color:#2563eb">${esc(r.reason)}</td>
+            <td style="word-break:break-all"><div class="hint">从：${esc(r.src)}</div><div style="font-weight:600">到：${esc(r.dst)}</div></td>
+            <td><span class="badge ${r.dry_run ? "warn" : "ok"}">${r.dry_run ? "预览" : "已移动"}</span></td>
+          </tr>`).join("")}
+        </tbody></table>`;
+      } else if (currentHistoryKind === "upgrade" || currentHistoryKind === "subcheck") {
+        body.innerHTML = `<table><thead><tr><th>时间</th><th>番号</th><th>体积对比</th><th>结果说明</th><th>状态</th></tr></thead><tbody>
+          ${rows.map(r => `<tr>
+            <td style="white-space:nowrap">${esc(r.time)}</td>
+            <td style="white-space:nowrap; font-weight:700">${esc(r.code)}</td>
+            <td style="white-space:nowrap">${esc(r.old_size || r.local_size || "-")} → <b style="color:#6d28d9">${esc(r.ltx_size || "-")}</b></td>
+            <td style="word-break:break-all">${esc(r.message)}</td>
+            <td><span class="badge ${r.status === "failed" ? "err" : (r.dry_run ? "warn" : "ok")}">${r.status === "failed" ? "失败" : (r.dry_run ? "预览" : "已完成")}</span></td>
+          </tr>`).join("")}
+        </tbody></table>`;
+      } else if (currentHistoryKind === "csv") {
+        body.innerHTML = `<table><thead><tr><th>时间</th><th>文件名</th><th>发送人</th><th>来源</th><th>结果</th></tr></thead><tbody>
+          ${rows.map(r => `<tr>
+            <td style="white-space:nowrap">${esc(r.time)}</td>
+            <td style="font-weight:600">${esc(r.filename)}</td>
+            <td>${esc(r.sender)}</td>
+            <td style="white-space:nowrap">${esc(r.source)}</td>
+            <td style="color:${r.status === "success" ? "#15803d" : "#b91c1c"}">${esc(r.message)}</td>
+          </tr>`).join("")}
+        </tbody></table>`;
+      }
+    }
+
+    async function clearCurrentHistory() {
+      const ok = await showConfirm({
+        title: "清空历史记录",
+        desc: `确定要清空「${HISTORY_TITLES[currentHistoryKind] || "当前"}」的全部记录吗？此操作不可撤销。`,
+        confirmText: "确认清空",
+        danger: true,
+      });
+      if (!ok) return;
+      await fetch("/api/history/clear", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: currentHistoryKind }),
+      });
+      loadHistoryModal();
+      toast("记录已清空");
+    }
+
+    // ---- LTX Upgrade ----
+    function updateBatchBtn() {
+      const btn = document.getElementById("btnBatchUpgrade");
+      const n = upgSelectedIds.size;
+      btn.textContent = `批量洗版 (${n})`;
+      btn.disabled = n === 0;
+    }
+
+    function toggleSelectAllUpg(checked) {
+      upgSelectedIds.clear();
+      if (checked) upgItems.forEach(it => { if (!it.upgraded) upgSelectedIds.add(it.id); });
+      document.querySelectorAll(".upg-chk").forEach(el => { el.checked = upgSelectedIds.has(Number(el.dataset.id)); });
+      updateBatchBtn();
+    }
+
+    function toggleOneUpg(id, checked) {
+      if (checked) upgSelectedIds.add(id); else upgSelectedIds.delete(id);
+      updateBatchBtn();
+    }
+
+    async function loadUpgradeList(page) {
+      upgPage = Math.max(1, page || 1);
+      upgSelectedIds.clear();
+      document.getElementById("upgSelectAll").checked = false;
+      updateBatchBtn();
+
+      const listEl = document.getElementById("upgList");
+      listEl.innerHTML = '<div class="hint" style="padding:24px; text-align:center;">正在从 MOMO 与 Emby 查询待洗版影片...</div>';
+      const qs = new URLSearchParams({
+        page: String(upgPage),
+        page_size: String(upgPageSize),
+        search: document.getElementById("upgSearch").value.trim(),
+        show_ignored: String(document.getElementById("upgShowIgnored").checked),
+        show_done: String(document.getElementById("upgShowDone").checked),
+      });
+
+      try {
+        const res = await fetch("/api/upgrade/candidates?" + qs.toString());
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          listEl.innerHTML = `<div style="padding:18px; color:#b91c1c; text-align:center;">加载失败：${esc(data.error || "未知错误")}</div>`;
+          return;
+        }
+        upgTotal = data.total || 0;
+        upgPage = data.page || upgPage;
+        upgItems = data.items || [];
+        document.getElementById("upgSummary").textContent =
+          `剩余 ${upgTotal} 部待洗版（已提交 ${data.done_count || 0} 部 · 已忽略 ${data.ignored_count || 0} 部）`;
+
+        const totalPages = Math.max(1, Math.ceil(upgTotal / upgPageSize));
+        document.getElementById("upgPageInfo").textContent = `第 ${upgPage} / ${totalPages} 页`;
+        document.getElementById("btnUpgPrev").disabled = upgPage <= 1;
+        document.getElementById("btnUpgNext").disabled = upgPage >= totalPages;
+
+        if (!upgItems.length) {
+          listEl.innerHTML = '<div class="hint" style="padding:24px; text-align:center;">当前已全部洗版完成，暂无剩余待洗版影片</div>';
+          return;
+        }
+
+        listEl.innerHTML = upgItems.map(it => {
+          const badges = [
+            `<span class="badge purple">${esc(it.source_label || "LTX")} ${esc(it.size || "-")}</span>`,
+            it.is_4k ? '<span class="badge blue">4K / 60FPS</span>' : "",
+            it.old_size_text ? `<span class="badge neutral">旧版 ${esc(it.old_size_text)}</span>` : "",
+            !it.in_cloudnas ? '<span class="badge warn">非115路径（仅推CD2）</span>' : "",
+            it.upgraded ? '<span class="badge ok">已提交洗版</span>' : "",
+          ].filter(Boolean).join(" ");
+
+          const ignoreBtn = it.ignored
+            ? `<button class="btn sm" onclick="ignoreUpgCode('${esc(it.code)}','remove')">取消忽略</button>`
+            : `<button class="btn sm" onclick="ignoreUpgCode('${esc(it.code)}','add')">忽略</button>`;
+
+          return `
+            <div class="upg-row ${it.upgraded ? "is-done" : ""}">
+              <input type="checkbox" class="upg-chk" data-id="${it.id}" onchange="toggleOneUpg(${it.id}, this.checked)" ${it.upgraded ? "disabled" : ""} />
+              <img class="upg-cover" src="${esc(it.cover_url)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+              <div class="upg-info">
+                <div class="upg-title"><span>${esc(it.code)}</span> ${badges}</div>
+                <div class="upg-meta">
+                  <div><b>LTX 文件：</b>${esc(it.ltx_filename || it.title)}</div>
+                  <div><b>Emby 旧目录：</b>${esc(it.old_folder_container || it.old_media_path || "未获取到路径")}</div>
+                </div>
+              </div>
+              <div class="actions" style="flex-shrink:0;">
+                <button class="btn sm" onclick="executeOneUpgrade(${it.id})" ${it.upgraded ? "disabled" : ""}>洗版</button>
+                ${ignoreBtn}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) {
+        listEl.innerHTML = `<div style="padding:18px; color:#b91c1c; text-align:center;">请求失败：${esc(e.message)}</div>`;
+      }
+    }
+
+    async function executeUpgradeList(targetItems) {
+      if (!targetItems.length) return;
+      const recycleDir = document.getElementById("upgrade_recycle_dir").value.trim();
+      if (!recycleDir) { toast("请先选择「旧版影片移动目标目录」并保存配置"); return; }
+      await saveConfig(true);
+      const codes = targetItems.map(x => x.code);
+      const ok = await showConfirm({
+        title: `确认洗版 ${targetItems.length} 部影片`,
+        desc: "以下影片将按顺序推送至 CD2 离线下载：",
+        codes,
+        noteTitle: "执行流程：先推送 LTX 到 CD2，推送成功后将 Emby 旧目录安全移至：",
+        notePath: recycleDir,
+        confirmText: "开始洗版",
+      });
+      if (!ok) return;
+      const btn = document.getElementById("btnBatchUpgrade");
+      btn.disabled = true;
+      btn.textContent = "执行中...";
+      try {
+        const res = await fetch("/api/upgrade/execute", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: targetItems }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) toast("洗版失败：" + (data.error || "未知错误"));
+        else {
+          toast(`洗版完成：成功 ${data.success_count} 部，失败 ${data.fail_count} 部`);
+          loadLogs();
+          loadUpgradeList(upgPage);
+        }
+      } catch (e) {
+        toast("请求失败：" + e.message);
+      } finally {
+        updateBatchBtn();
+      }
+    }
+
+    function executeSelectedUpgrade() { executeUpgradeList(upgItems.filter(it => upgSelectedIds.has(it.id))); }
+    function executeOneUpgrade(id) { const it = upgItems.find(x => x.id === id); if (it) executeUpgradeList([it]); }
+
+    async function ignoreUpgCode(code, action) {
+      await fetch("/api/upgrade/ignore", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, action }),
+      });
+      toast(action === "add" ? `已忽略 ${code}` : `已取消忽略 ${code}`);
+      loadUpgradeList(upgPage);
+    }
+
+    async function clearUpgDone() {
+      const ok = await showConfirm({
+        title: "重置已提交标记",
+        desc: "重置后，之前已提交洗版但 Emby 尚未更新角标的影片会重新出现在待洗版列表中。确定继续吗？",
+        confirmText: "确认重置",
+      });
+      if (!ok) return;
+      await fetch("/api/upgrade/clear-done", { method: "POST" });
+      toast("已重置已提交标记");
+      loadUpgradeList(upgPage);
+    }
+
+    async function syncEmbyNow() {
+      const btn = document.getElementById("btnSyncEmby");
+      btn.disabled = true;
+      btn.textContent = "同步中...";
+      toast("已向 MOMO 发起 Emby 全量同步，请稍候...");
+      try {
+        const res = await fetch("/api/upgrade/sync-emby", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          toast("同步失败：" + (data.error || "未知错误"));
+        } else {
+          toast(data.message || "Emby 全量同步完成");
+          loadLogs();
+          await loadUpgradeList(1);
+        }
+      } catch (e) {
+        toast("请求失败：" + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "同步 Emby";
+      }
+    }
+
+    // ---- Subscription Folder LTX Check ----
+    let subMatchedItems = [];
+    let subSelectedIdx = new Set();
+    let subUnmatchedCount = 0;
+
+    function updateBatchSubBtn() {
+      const btn = document.getElementById("btnBatchSub");
+      const selected = subMatchedItems.filter((_, idx) => subSelectedIdx.has(idx));
+      const n = selected.length;
+      if (n === 0) {
+        btn.textContent = "批量处理 (0)";
+        btn.disabled = true;
+        return;
+      }
+      const delOnly = selected.filter(it => it.already_ltx_in_emby).length;
+      if (delOnly === n) {
+        btn.textContent = `批量仅删旧版 (${n})`;
+      } else if (delOnly === 0) {
+        btn.textContent = `推送 LTX 并删旧 (${n})`;
+      } else {
+        btn.textContent = `批量处理 (${n})`;
+      }
+      btn.disabled = false;
+    }
+
+    function toggleSelectAllSub(checked) {
+      subSelectedIdx.clear();
+      if (checked) subMatchedItems.forEach((_, idx) => subSelectedIdx.add(idx));
+      document.querySelectorAll(".sub-chk").forEach(el => { el.checked = checked; });
+      updateBatchSubBtn();
+    }
+
+    function toggleOneSub(idx, checked) {
+      if (checked) subSelectedIdx.add(idx); else subSelectedIdx.delete(idx);
+      document.getElementById("subSelectAll").checked = subMatchedItems.length > 0 && subSelectedIdx.size === subMatchedItems.length;
+      updateBatchSubBtn();
+    }
+
+    function renderSubcheckList() {
+      const listEl = document.getElementById("subMatchedList");
+      subSelectedIdx.clear();
+      document.getElementById("subSelectAll").checked = false;
+      updateBatchSubBtn();
+
+      const totalRemaining = subMatchedItems.length + subUnmatchedCount;
+      document.getElementById("subSummary").textContent =
+        `目录剩余 ${totalRemaining} 部影片 · 可处理 ${subMatchedItems.length} 部 · 暂未出 LTX ${subUnmatchedCount} 部`;
+
+      if (!subMatchedItems.length) {
+        listEl.innerHTML = '<div class="hint" style="padding:24px; text-align:center;">当前已全部处理完毕，暂无待处理的 LTX 匹配影片</div>';
+        return;
+      }
+      listEl.innerHTML = subMatchedItems.map((it, idx) => {
+        const badges = [
+          `<span class="badge purple">${esc(it.source_label || "LTX")} ${esc(it.ltx_size || "-")}</span>`,
+          it.is_4k ? '<span class="badge blue">4K / 60FPS</span>' : "",
+          `<span class="badge neutral">本地旧版 ${esc(it.local_size_text)}</span>`,
+          it.already_ltx_in_emby ? '<span class="badge ok">Emby 已有 LTX（跳过推送，仅删旧）</span>' : "",
+        ].filter(Boolean).join(" ");
+        return `
+          <div class="upg-row">
+            <input type="checkbox" class="sub-chk" onchange="toggleOneSub(${idx}, this.checked)" />
+            <img class="upg-cover" src="${esc(it.cover_url)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+            <div class="upg-info">
+              <div class="upg-title"><span>${esc(it.code)}</span> ${badges}</div>
+              <div class="upg-meta">
+                <div><b>LTX 文件：</b>${esc(it.ltx_filename || it.title)}</div>
+                <div><b>本地待删：</b>${esc(it.rel_display)} ${it.delete_is_dir ? "（整个目录）" : "（单文件）"}</div>
+              </div>
+            </div>
+            <div class="actions" style="flex-shrink:0;">
+              <button class="btn sm" onclick="executeOneSub(${idx})">${it.already_ltx_in_emby ? "仅删旧版" : "推送并删旧"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function scanSubcheck() {
+      const scanDir = document.getElementById("subcheck_dir").value.trim();
+      if (!scanDir) { toast("请先选择要扫描的目录"); return; }
+      await saveConfig(true);
+
+      const btn = document.getElementById("btnSubScan");
+      const listEl = document.getElementById("subMatchedList");
+      const unBox = document.getElementById("subUnmatchedBox");
+      btn.disabled = true;
+      btn.textContent = "扫描匹配中...";
+      subMatchedItems = [];
+      subUnmatchedCount = 0;
+      subSelectedIdx.clear();
+      document.getElementById("subSelectAll").checked = false;
+      updateBatchSubBtn();
+      unBox.style.display = "none";
+      listEl.innerHTML = '<div class="hint" style="padding:24px; text-align:center;">正在遍历目录并向 MOMO LTX 库逐一比对番号，请稍候...</div>';
+
+      try {
+        const res = await fetch("/api/subcheck/scan", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scan_dir: scanDir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          listEl.innerHTML = `<div style="padding:18px; color:#b91c1c; text-align:center;">扫描失败：${esc(data.error || "未知错误")}</div>`;
+          return;
+        }
+        subMatchedItems = data.matched || [];
+        subUnmatchedCount = data.unmatched_count || 0;
+        renderSubcheckList();
+
+        const unmatched = data.unmatched_codes || [];
+        if (unmatched.length) {
+          document.getElementById("subUnmatchedTitle").textContent = `暂未出 LTX 版本的番号（${unmatched.length} 部）：`;
+          document.getElementById("subUnmatchedCodes").innerHTML = unmatched.map(c => `<span class="code-chip">${esc(c)}</span>`).join("");
+          unBox.style.display = "";
+        }
+        loadLogs();
+      } catch (e) {
+        listEl.innerHTML = `<div style="padding:18px; color:#b91c1c; text-align:center;">请求失败：${esc(e.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "开始扫描匹配";
+      }
+    }
+
+    async function executeSubcheckList(targetItems) {
+      if (!targetItems.length) return;
+      const scanDir = document.getElementById("subcheck_dir").value.trim();
+      const delOnlyCount = targetItems.filter(x => x.already_ltx_in_emby).length;
+      const pushCount = targetItems.length - delOnlyCount;
+
+      let title = `确认推送 LTX 并删除 ${targetItems.length} 部旧版`;
+      let noteTitle = "执行流程：先推送 LTX 到 MOMO 默认 CD2 目录；推送成功后将直接删除当前目录内对应的旧版文件/子目录（若推送失败绝不删旧）。";
+      let confirmText = "推送并删除旧版";
+      if (pushCount === 0) {
+        title = `确认仅删除 ${delOnlyCount} 部冗余旧版`;
+        noteTitle = "Emby 库内均已存在 LTX 版本：将自动跳过重复推送 CD2，仅直接删除当前目录内多余的旧版文件/子目录。";
+        confirmText = "仅删除旧版";
+      } else if (delOnlyCount > 0) {
+        title = `确认批量处理 ${targetItems.length} 部影片`;
+        noteTitle = `其中 ${pushCount} 部将推送 LTX 到 CD2 并删旧，另外 ${delOnlyCount} 部因 Emby 已有 LTX 将跳过推送仅删旧版。`;
+        confirmText = "确认执行";
+      }
+
+      const ok = await showConfirm({
+        title,
+        desc: "本次处理的影片番号：",
+        codes: targetItems.map(x => x.code),
+        noteTitle,
+        notePath: scanDir,
+        confirmText,
+        danger: true,
+      });
+      if (!ok) return;
+
+      const btn = document.getElementById("btnBatchSub");
+      btn.disabled = true;
+      btn.textContent = "执行中...";
+      try {
+        const res = await fetch("/api/subcheck/execute", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: targetItems, scan_dir: scanDir }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          toast("执行失败：" + (data.error || "未知错误"));
+        } else {
+          toast(`处理完成：成功 ${data.success_count} 部，失败 ${data.fail_count} 部`);
+          const okCodes = new Set((data.results || []).filter(r => r.ok).map(r => r.code));
+          if (okCodes.size > 0) {
+            subMatchedItems = subMatchedItems.filter(it => !okCodes.has(it.code));
+            renderSubcheckList();
+          }
+          loadLogs();
+        }
+      } catch (e) {
+        toast("请求失败：" + e.message);
+      } finally {
+        updateBatchSubBtn();
+      }
+    }
+
+    function executeSelectedSub() {
+      const selected = subMatchedItems.filter((_, idx) => subSelectedIdx.has(idx));
+      executeSubcheckList(selected);
+    }
+    function executeOneSub(idx) {
+      const it = subMatchedItems[idx];
+      if (it) executeSubcheckList([it]);
+    }
+
+    // ---- TG CSV & Notify ----
+    async function startQr() {
+      toast("正在连接 Telegram 生成二维码...");
+      const res = await fetch("/api/tg/qr/start", { method: "POST" });
+      const data = await res.json();
+      if (data.error) toast(data.error);
+      updateStatusUI(null, null, data);
+      loadLogs();
+    }
+
+    async function submit2fa() {
+      const password = document.getElementById("twoFaInput").value;
+      if (!password) return toast("请输入两步验证密码");
+      const res = await fetch("/api/tg/qr/2fa", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) { document.getElementById("twoFaInput").value = ""; toast("登录成功"); }
+      else { const d = await res.json(); toast(d.detail || "验证失败"); }
+      loadLogs();
+    }
+
+    async function logoutTg() {
+      const ok = await showConfirm({
+        title: "退出 Telegram 登录",
+        desc: "退出后将清除本地会话并停止监听群组 CSV，下次使用需要重新扫码登录。确定退出吗？",
+        confirmText: "确认退出",
+        danger: true,
+      });
+      if (!ok) return;
+      await fetch("/api/tg/logout", { method: "POST" });
+      toast("已退出登录");
+      loadLogs();
+    }
+
+    async function scanCsvRecent() {
+      toast("开始补扫群内最近 30 个文件消息...");
+      const res = await fetch("/api/csv/scan-recent", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 30 }),
+      });
+      const data = await res.json();
+      if (res.ok) toast(`补扫完成：检查 ${data.checked} 个文件，新导入 ${data.imported} 个 CSV`);
+      else toast(data.detail || "补扫失败");
+      loadLogs();
+    }
+
+    async function handleManualCsv(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const btn = document.getElementById("btnManualCsv");
+      btn.disabled = true;
+      btn.textContent = "导入中...";
+      toast(`正在上传并导入 ${file.name}...`);
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/api/csv/manual-import", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok) toast(`导入成功：${data.message}`);
+        else toast(data.detail || "手动导入失败");
+      } catch (e) {
+        toast("请求失败：" + e.message);
+      } finally {
+        input.value = "";
+        btn.disabled = false;
+        btn.textContent = "手动导入 CSV";
+        loadLogs();
+      }
+    }
+
+    async function clearCsvState() {
+      await fetch("/api/csv/state/clear", { method: "POST" });
+      toast("已重置 CSV 去重缓存");
+      loadLogs();
+    }
+
+    async function openDialogs() {
+      document.getElementById("dialogsModal").classList.add("show");
+      const body = document.getElementById("dialogsBody");
+      body.innerHTML = '<div class="hint">正在拉取 Telegram 群组列表...</div>';
+      const res = await fetch("/api/tg/dialogs");
+      const data = await res.json();
+      if (!res.ok) { body.innerHTML = `<div style="color:#b91c1c">${esc(data.detail || "获取失败")}</div>`; return; }
+      if (!data.dialogs.length) { body.innerHTML = '<div class="hint">暂无群组</div>'; return; }
+      body.innerHTML = data.dialogs.map(d => `
+        <div class="dialog-item">
+          <div>
+            <div style="font-weight:600;">${esc(d.title)}</div>
+            <div class="hint">${esc(d.type)} · ID: <code>${esc(d.id)}</code> ${d.username ? "· @" + esc(d.username) : ""}</div>
+          </div>
+          <button class="btn sm" onclick="addWatchChat('${esc(d.id)}')">选择</button>
+        </div>
+      `).join("");
+    }
+
+    function addWatchChat(id) {
+      const el = document.getElementById("watch_chats");
+      const list = el.value.split(/[,，\s]+/).map(x => x.trim()).filter(Boolean);
+      if (!list.includes(id)) list.push(id);
+      el.value = list.join(", ");
+      closeModal("dialogsModal");
+      toast("已填入群组 ID，请点击「保存配置」");
+    }
+
+    async function testMomo() {
+      await saveConfig(true);
+      const res = await fetch("/api/momo/test", { method: "POST" });
+      const data = await res.json();
+      toast(data.message || (res.ok ? "连接成功" : "连接失败"));
+      loadLogs();
+    }
+
+    async function testNotify() {
+      await saveConfig(true);
+      toast("正在发送测试通知...");
+      const res = await fetch("/api/notify/test", { method: "POST" });
+      const data = await res.json();
+      toast(data.message || (res.ok ? "发送成功" : "发送失败"));
+      loadLogs();
+    }
+
+    loadConfig();
+    loadLogs();
+    setInterval(loadLogs, 3500);
+  </script>
+</body>
+</html>

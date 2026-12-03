@@ -1,0 +1,11 @@
+data/
+*.session
+*.session-journal
+config.json
+state.json
+upgrade_history.json
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+.env

@@ -1,0 +1,23 @@
+services:
+  momo-kit:
+    build: .
+    container_name: MOMO-Kit
+    ports:
+      - "8025:8000" # Web 控制台：http://你的NAS_IP:8025
+    environment:
+      - TZ=Asia/Shanghai
+      - CONFIG_DIR=/config
+      - DATA_ROOT=/data
+      # 宿主机 CloudDrive2 挂载目录前缀（用于 Emby 媒体路径映射）
+      - HOST_CLOUDNAS_PREFIX=/path/to/CloudNas
+    volumes:
+      - ./data:/config
+      # 请将左侧改为你宿主机上 CloudDrive2 的父级挂载目录，并保留 :rslave
+      - /path/to/CloudNas:/data:rslave
+      - /etc/localtime:/etc/localtime:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
